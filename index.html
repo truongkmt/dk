@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cổng Thông Tin Đăng Ký & Tra Cứu - Đạo Tràng</title>
+  <style>
+    :root {
+      --primary: #8b5a2b;
+      --primary-dark: #6f451e;
+      --bg: #f8f5f0;
+      --card-bg: #ffffff;
+      --text: #2c2c2c;
+      --border: #e2dcd5;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { margin: 0; background-color: var(--bg); color: var(--text); line-height: 1.5; }
+    
+    /* Header */
+    header {
+      background: var(--primary); color: #fff; padding: 16px 20px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    .user-info { display: flex; align-items: center; gap: 12px; font-size: 0.95rem; }
+    .btn-logout {
+      background: rgba(255,255,255,0.2); border: 1px solid #fff; color: #fff;
+      padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.85rem;
+    }
+
+    /* Login Box */
+    #login-section {
+      max-width: 400px; margin: 60px auto; background: var(--card-bg);
+      padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+      border: 1px solid var(--border);
+    }
+    #login-section h2 { margin-top: 0; color: var(--primary); text-align: center; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.95rem; }
+    .form-group input {
+      width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem;
+    }
+    .btn-primary {
+      width: 100%; padding: 12px; background: var(--primary); color: #fff;
+      border: none; border-radius: 8px; font-size: 1.05rem; font-weight: bold; cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+    #login-error { color: #d93025; font-size: 0.9rem; margin-top: 10px; text-align: center; }
+
+    /* Main Content */
+    #main-section { max-width: 1100px; margin: 24px auto; padding: 0 16px; display: none; }
+    
+    /* Filter & Search Bar */
+    .toolbar {
+      display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px;
+      background: var(--card-bg); padding: 16px; border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .toolbar input, .toolbar select {
+      padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; flex: 1; min-width: 220px;
+    }
+
+    /* Grid Cards */
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px;
+    }
+    .card {
+      background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 18px; display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.04); transition: transform 0.15s;
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .badge {
+      display: inline-block; background: #efe6dd; color: var(--primary-dark);
+      padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; margin-bottom: 8px;
+    }
+    .card-title { font-size: 1.1rem; font-weight: 700; margin: 4px 0 16px; color: #1a1a1a; }
+    .card-actions { display: flex; gap: 10px; margin-top: auto; }
+    .btn-link {
+      flex: 1; text-align: center; padding: 10px 12px; border-radius: 8px;
+      text-decoration: none; font-weight: 600; font-size: 0.95rem; transition: opacity 0.2s;
+    }
+    .btn-form { background: var(--primary); color: #fff; }
+    .btn-result { background: #2e7d32; color: #fff; }
+    .btn-link:hover { opacity: 0.9; }
+
+    /* Modal Xem Nhanh (Tùy chọn) */
+    .loader { text-align: center; padding: 40px; font-size: 1.1rem; color: var(--primary); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🪷 Cổng Đăng Ký & Tra Cứu Nội Bộ</h1>
+  <div class="user-info" id="user-header" style="display: none;">
+    <span id="welcome-text"></span>
+    <button class="btn-logout" onclick="logout()">Đăng xuất</button>
+  </div>
+</header>
+
+<!-- MÀN HÌNH ĐĂNG NHẬP -->
+<div id="login-section">
+  <h2>Đăng Nhập Hệ Thống</h2>
+  <div class="form-group">
+    <label for="username">Tên đăng nhập</label>
+    <input type="text" id="username" placeholder="Ví dụ: MHLN hoặc tt.huong86">
+  </div>
+  <div class="form-group">
+    <label for="password">Mật khẩu</label>
+    <input type="password" id="password" placeholder="Nhập mật khẩu...">
+  </div>
+  <button class="btn-primary" id="btn-login" onclick="handleLogin()">Đăng Nhập</button>
+  <div id="login-error"></div>
+</div>
+
+<!-- MÀN HÌNH CHÍNH -->
+<div id="main-section">
+  <div class="toolbar">
+    <input type="text" id="search-input" placeholder="🔍 Tìm tên nội dung đăng ký (ví dụ: cầu siêu, tu học, cúng dường...)" oninput="filterCards()">
+    <select id="dept-filter" onchange="filterCards()">
+      <option value="ALL">Tất cả Bộ phận hỗ trợ</option>
+    </select>
+  </div>
+
+  <div id="loading" class="loader">Đang tải danh sách biểu mẫu...</div>
+  <div class="grid" id="cards-container"></div>
+</div>
+
+<script>
+  // DÁN URL APPS SCRIPT CỦA BẠN VÀO ĐÂY
+  const API_URL = "https://script.google.com/macros/s/AKfycbzkqzDZzZUkKGqOOzwrPtC90gvw_riJ8cSin1MlK3iaB4blUiIKigD3yXLl8WZNVSRcwQ/exec";
+
+  let allItems = [];
+
+  // Kiểm tra phiên đăng nhập khi tải trang
+  window.onload = () => {
+    const savedUser = localStorage.getItem("mhln_user");
+    if (savedUser) {
+      showMainApp(JSON.parse(savedUser));
+    }
+  };
+
+  async function handleLogin() {
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value.trim();
+    const errorEl = document.getElementById("login-error");
+    const btn = document.getElementById("btn-login");
+
+    if (!username || !password) {
+      errorEl.textContent = "Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.";
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "Đang kiểm tra...";
+    errorEl.textContent = "";
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "login", username, password })
+      });
+      const data = await res.json();
+
+      if (data.status === "success") {
+        localStorage.setItem("mhln_user", JSON.stringify(data.user));
+        showMainApp(data.user);
+      } else {
+        errorEl.textContent = data.message;
+      }
+    } catch (err) {
+      errorEl.textContent = "Lỗi kết nối máy chủ. Vui lòng thử lại!";
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Đăng Nhập";
+    }
+  }
+
+  function showMainApp(user) {
+    document.getElementById("login-section").style.display = "none";
+    document.getElementById("main-section").style.display = "block";
+    document.getElementById("user-header").style.display = "flex";
+    document.getElementById("welcome-text").textContent = `Xin chào, ${user.fullname}`;
+    fetchLinks();
+  }
+
+  function logout() {
+    localStorage.removeItem("mhln_user");
+    location.reload();
+  }
+
+  async function fetchLinks() {
+    const loadingEl = document.getElementById("loading");
+    loadingEl.style.display = "block";
+
+    try {
+      const res = await fetch(`${API_URL}?action=getLinks`);
+      const json = await res.json();
+
+      if (json.status === "success") {
+        allItems = json.data;
+        populateDepartments(allItems);
+        renderCards(allItems);
+      }
+    } catch (err) {
+      loadingEl.textContent = "Không thể tải dữ liệu. Vui lòng tải lại trang.";
+      return;
+    }
+    loadingEl.style.display = "none";
+  }
+
+  function populateDepartments(items) {
+    const select = document.getElementById("dept-filter");
+    const depts = [...new Set(items.map(item => item.department))].sort();
+    depts.forEach(d => {
+      const opt = document.createElement("option");
+      opt.value = d;
+      opt.textContent = d;
+      select.appendChild(opt);
+    });
+  }
+
+  function filterCards() {
+    const keyword = document.getElementById("search-input").value.toLowerCase();
+    const selectedDept = document.getElementById("dept-filter").value;
+
+    const filtered = allItems.filter(item => {
+      const matchText = item.title.toLowerCase().includes(keyword) || item.department.toLowerCase().includes(keyword);
+      const matchDept = selectedDept === "ALL" || item.department === selectedDept;
+      return matchText && matchDept;
+    });
+
+    renderCards(filtered);
+  }
+
+  function renderCards(items) {
+    const container = document.getElementById("cards-container");
+    container.innerHTML = "";
+
+    if (items.length === 0) {
+      container.innerHTML = "<p>Không tìm thấy nội dung đăng ký phù hợp.</p>";
+      return;
+    }
+
+    items.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "card";
+
+      let actionsHtml = "";
+      if (item.formUrl) {
+        actionsHtml += `<a href="${item.formUrl}" target="_blank" class="btn-link btn-form">📝 Đăng ký</a>`;
+      }
+      if (item.resultUrl && item.resultUrl !== item.formUrl) {
+        actionsHtml += `<a href="${item.resultUrl}" target="_blank" class="btn-link btn-result">📊 Xem kết quả</a>`;
+      }
+
+      card.innerHTML = `
+        <div>
+          <span class="badge">${item.department}</span>
+          <div class="card-title">${item.title}</div>
+        </div>
+        <div class="card-actions">${actionsHtml}</div>
+      `;
+      container.appendChild(card);
+    });
+  }
+</script>
+</body>
+</html>
