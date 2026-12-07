@@ -18,11 +18,30 @@
     
     /* Header */
     header {
-      background: var(--primary); color: #fff; padding: 16px 20px;
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      background: var(--primary); color: #fff; padding: 14px 20px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
     }
+    .header-left { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
     header h1 { margin: 0; font-size: 1.25rem; }
+    
+    /* Badge Lịch Âm / Dương */
+    .calendar-badge {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .calendar-badge span.lunar {
+      color: #ffe082;
+      font-weight: 600;
+    }
+
     .user-info { display: flex; align-items: center; gap: 12px; font-size: 0.95rem; }
     .btn-logout {
       background: rgba(255,255,255,0.2); border: 1px solid #fff; color: #fff;
@@ -85,14 +104,20 @@
     .btn-result { background: #2e7d32; color: #fff; }
     .btn-link:hover { opacity: 0.9; }
 
-    /* Modal Xem Nhanh (Tùy chọn) */
     .loader { text-align: center; padding: 40px; font-size: 1.1rem; color: var(--primary); }
   </style>
 </head>
 <body>
 
 <header>
-  <h1>🪷 Cổng Đăng Ký & Tra Cứu Nội Bộ</h1>
+  <div class="header-left">
+    <h1>🪷 Cổng Đăng Ký & Tra Cứu Nội Bộ</h1>
+    <div class="calendar-badge" id="calendar-display" style="display: none;">
+      <span id="solar-text"></span>
+      <span>•</span>
+      <span class="lunar" id="lunar-text"></span>
+    </div>
+  </div>
   <div class="user-info" id="user-header" style="display: none;">
     <span id="welcome-text"></span>
     <button class="btn-logout" onclick="logout()">Đăng xuất</button>
@@ -129,12 +154,18 @@
 
 <script>
   // DÁN URL APPS SCRIPT CỦA BẠN VÀO ĐÂY
-  const API_URL = "https://script.google.com/macros/s/AKfycbzkqzDZzZUkKGqOOzwrPtC90gvw_riJ8cSin1MlK3iaB4blUiIKigD3yXLl8WZNVSRcwQ/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbwvJ945ymBD_b2F7bXFcdU_PMBuNLk-Zel6HNt7FN5mUP75-ags-pxeRzN4zGDTWBek0w/exec";
 
   let allItems = [];
 
-  // Kiểm tra phiên đăng nhập khi tải trang
   window.onload = () => {
+    // Hiển thị sẵn ngày dương lịch hiện tại trên thanh tiêu đề
+    const now = new Date();
+    const d = String(now.getDate()).padStart(2, '0');
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const y = now.getFullYear();
+    document.getElementById("solar-text").textContent = `📅 Dương lịch: ${d}/${m}/${y}`;
+
     const savedUser = localStorage.getItem("mhln_user");
     if (savedUser) {
       showMainApp(JSON.parse(savedUser));
@@ -200,6 +231,7 @@
 
       if (json.status === "success") {
         allItems = json.data;
+        renderCalendar(json.calendar);
         populateDepartments(allItems);
         renderCards(allItems);
       }
@@ -208,6 +240,21 @@
       return;
     }
     loadingEl.style.display = "none";
+  }
+
+  function renderCalendar(cal) {
+    if (!cal) return;
+    const calBox = document.getElementById("calendar-display");
+    const solarEl = document.getElementById("solar-text");
+    const lunarEl = document.getElementById("lunar-text");
+
+    if (cal.todaySolar) {
+      solarEl.textContent = `📅 Dương lịch: ${cal.todaySolar}`;
+    }
+    if (cal.todayLunar) {
+      lunarEl.textContent = `🌙 Âm lịch: ${cal.todayLunar}`;
+      calBox.style.display = "flex";
+    }
   }
 
   function populateDepartments(items) {
