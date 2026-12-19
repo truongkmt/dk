@@ -147,7 +147,15 @@
       <option value="ALL">Tất cả Bộ phận hỗ trợ</option>
     </select>
   </div>
-
+  <div class="toolbar">
+    <input type="text" id="search-input" placeholder="🔍 Tìm tên nội dung đăng ký (ví dụ: cầu siêu, tu học, cúng dường...)" oninput="filterCards()">
+    <select id="dept-filter" onchange="filterCards()">
+      <option value="ALL">Tất cả Bộ phận hỗ trợ</option>
+    </select>
+    <select id="month-filter" onchange="filterCards()">
+      <option value="ALL">Tất cả các Tháng</option>
+    </select>
+  </div>
   <div id="loading" class="loader">Đang tải danh sách biểu mẫu...</div>
   <div class="grid" id="cards-container"></div>
 </div>
@@ -233,7 +241,8 @@
         allItems = json.data;
         renderCalendar(json.calendar);
         populateDepartments(allItems);
-        renderCards(allItems);
+        populateMonths(allItems);
+        filterCards(); //renderCards(allItems);
       }
     } catch (err) {
       loadingEl.textContent = "Không thể tải dữ liệu. Vui lòng tải lại trang.";
@@ -258,27 +267,78 @@
   }
 
   function populateDepartments(items) {
-    const select = document.getElementById("dept-filter");
-    const depts = [...new Set(items.map(item => item.department))].sort();
-    depts.forEach(d => {
-      const opt = document.createElement("option");
-      opt.value = d;
-      opt.textContent = d;
-      select.appendChild(opt);
-    });
+      const select = document.getElementById("dept-filter");
+      const depts = [...new Set(items.map(item => item.department))].sort();
+      depts.forEach(d => {
+        const opt = document.createElement("option");
+        opt.value = d;
+        opt.textContent = d;
+        select.appendChild(opt);
+      });
+    }
+  
+    if (json.status === "success") {
+    allItems = json.data;
+    renderCalendar(json.calendar);
+    populateDepartments(allItems);
+    populateMonths(allItems); // <-- Thêm dòng này
+    renderCards(allItems);
   }
 
   function filterCards() {
     const keyword = document.getElementById("search-input").value.toLowerCase();
     const selectedDept = document.getElementById("dept-filter").value;
-
+    const selectedMonth = document.getElementById("month-filter").value;
+  
     const filtered = allItems.filter(item => {
       const matchText = item.title.toLowerCase().includes(keyword) || item.department.toLowerCase().includes(keyword);
       const matchDept = selectedDept === "ALL" || item.department === selectedDept;
-      return matchText && matchDept;
+      const matchMonth = selectedMonth === "ALL" || (item.month || "Khác") === selectedMonth;
+      return matchText && matchDept && matchMonth;
     });
-
+  
     renderCards(filtered);
+  }
+
+  function populateMonths(items) {
+    const select = document.getElementById("month-filter");
+    select.innerHTML = '<option value="ALL">Tất cả các Tháng</option>';
+  
+    const months = [...new Set(items.map(item => item.month || "Khác"))];
+  
+    // Sắp xếp theo thứ tự số tháng, đưa "Khác" xuống cuối
+    months.sort((a, b) => {
+      if (a === "Khác") return 1;
+      if (b === "Khác") return -1;
+      const numA = parseInt(a.replace(/\D/g, ""), 10);
+      const numB = parseInt(b.replace(/\D/g, ""), 10);
+      if (!isNaN(numA) && !isNaN(numB) && numA !== numB) return numA - numB;
+      return a.localeCompare(b, "vi");
+    });
+  
+    months.forEach(m => {
+      const opt = document.createElement("option");
+      opt.value = m;
+      opt.textContent = m;
+      select.appendChild(opt);
+    });
+  
+    // Tự động chọn tháng hiện tại
+    const now = new Date();
+    const currentMonth = now.getMonth() + 1; // 1 - 12
+    const currentYear = now.getFullYear();
+  
+    // Ưu tiên khớp cả tháng & năm (VD: "Tháng 12/2026" hoặc "12/2026"),
+    // nếu không có thì khớp theo số tháng (VD: "Tháng 12" hoặc "12")
+    const matched =
+      months.find(m => new RegExp(`\\b0?${currentMonth}\\s*\\/\\s*${currentYear}\\b`).test(m)) ||
+      months.find(m => new RegExp(`^(?:tháng\\s*)?0?${currentMonth}$`, "i").test(m.trim()));
+  
+    if (matched) {
+      select.value = matched;
+    } else {
+      select.value = "ALL"; // Nếu tháng hiện tại chưa có dữ liệu thì hiển thị tất cả
+    }
   }
 
   function renderCards(items) {
@@ -305,10 +365,12 @@
       card.innerHTML = `
         <div>
           <span class="badge">${item.department}</span>
+          ${item.month && item.month !== "Khác" ? `<span class="badge" style="background:#e8f5e9;color:#2e7d32;margin-left:6px;">${item.month}</span>` : ""}
           <div class="card-title">${item.title}</div>
         </div>
         <div class="card-actions">${actionsHtml}</div>
       `;
+
       container.appendChild(card);
     });
   }
