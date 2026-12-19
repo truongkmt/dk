@@ -185,72 +185,77 @@
 </div>
 
 <script>
-  // DÁN URL APPS SCRIPT CỦA BẠN VÀO ĐÂY
-  const API_URL = "https://script.google.com/macros/s/AKfycbwo5oWBYRr2qoFWl7f21waVrROKQUYcsCquOSwenFYIdH50ObtBXcugdmiyIgH-hVDUAw/exec";
+   const API_URL = "https://script.google.com/macros/s/AKfycbwo5oWBYRr2qoFWl7f21waVrROKQUYcsCquOSwenFYIdH50ObtBXcugdmiyIgH-hVDUAw/exec";
 
   let allItems = [];
 
-     window.onload = () => {
+  window.onload = () => {
     const now = new Date();
-    const d = String(now.getDate()).padStart(2, '0');
-    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, "0");
+    const m = String(now.getMonth() + 1).padStart(2, "0");
     const y = now.getFullYear();
-    document.getElementById("solar-text").textContent = `\u{1F4C5} Dương lịch: ${d}/${m}/${y}`;
+    const solarEl = document.getElementById("solar-text");
+    if (solarEl) {
+      solarEl.textContent = `\u{1F4C5} D\u01B0\u01A1ng l\u1ECBch: ${d}/${m}/${y}`;
+    }
 
     const savedUser = localStorage.getItem("mhln_user");
     if (savedUser) {
-      showMainApp(JSON.parse(savedUser));
+      try {
+        showMainApp(JSON.parse(savedUser));
+      } catch (e) {
+        localStorage.removeItem("mhln_user");
+      }
     }
   };
 
-  function renderCalendar(cal) {
-    if (!cal) return;
-    const calBox = document.getElementById("calendar-display");
-    const solarEl = document.getElementById("solar-text");
-    const lunarEl = document.getElementById("lunar-text");
+  async function handleLogin() {
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value.trim();
+    const errorEl = document.getElementById("login-error");
+    const btn = document.getElementById("btn-login");
 
-    if (cal.todaySolar) {
-      solarEl.textContent = `\u{1F4C5} Dương lịch: ${cal.todaySolar}`;
-    }
-    if (cal.todayLunar) {
-      lunarEl.textContent = `\u{1F319} Âm lịch: ${cal.todayLunar}`;
-      calBox.style.display = "flex";
-    }
-  }
-
-  function renderCards(items, total = allItems.length) {
-    const container = document.getElementById("cards-container");
-    container.innerHTML = "";
-    updateResultCount(items.length, total);
-
-    if (items.length === 0) {
-      container.innerHTML = "<p>Không tìm thấy nội dung đăng ký phù hợp.</p>";
+    if (!username || !password) {
+      errorEl.textContent = "Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.";
       return;
     }
 
-    items.forEach(item => {
-      const card = document.createElement("div");
-      card.className = "card";
+    btn.disabled = true;
+    btn.textContent = "Đang kiểm tra...";
+    errorEl.textContent = "";
 
-      let actionsHtml = "";
-      if (item.formUrl) {
-        actionsHtml += `<a href="${item.formUrl}" target="_blank" class="btn-link btn-form">\u{1F4DD} Đăng ký</a>`;
-      }
-      if (item.resultUrl && item.resultUrl !== item.formUrl) {
-        actionsHtml += `<a href="${item.resultUrl}" target="_blank" class="btn-link btn-result">\u{1F4CA} Xem kết quả</a>`;
-      }
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "login", username, password })
+      });
+      const data = await res.json();
 
-      const monthText = String(item.month ?? "").trim();
-      card.innerHTML = `
-        <div>
-          <span class="badge">${item.department || "Khác"}</span>
-          ${monthText && monthText !== "Khác" ? `<span class="badge" style="background:#e8f5e9;color:#2e7d32;margin-left:6px;">${monthText}</span>` : ""}
-          <div class="card-title">${item.title}</div>
-        </div>
-        <div class="card-actions">${actionsHtml}</div>
-      `;
-      container.appendChild(card);
-    });
+      if (data.status === "success") {
+        localStorage.setItem("mhln_user", JSON.stringify(data.user));
+        showMainApp(data.user);
+      } else {
+        errorEl.textContent = data.message;
+      }
+    } catch (err) {
+      errorEl.textContent = "Lỗi kết nối máy chủ. Vui lòng thử lại!";
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Đăng Nhập";
+    }
+  }
+
+  function showMainApp(user) {
+    document.getElementById("login-section").style.display = "none";
+    document.getElementById("main-section").style.display = "block";
+    document.getElementById("user-header").style.display = "flex";
+    document.getElementById("welcome-text").textContent = `Xin chào, ${user.fullname}`;
+    fetchLinks();
+  }
+
+  function logout() {
+    localStorage.removeItem("mhln_user");
+    location.reload();
   }
 
   async function fetchLinks() {
@@ -259,20 +264,20 @@
 
     try {
       const res = await fetch(`${API_URL}?action=getLinks`);
-      const json = await res.json();
+      const payload = await res.json();
 
-      if (json && json.status === "success") {
-        allItems = Array.isArray(json.data) ? json.data : [];
+      if (payload && payload.status === "success") {
+        allItems = Array.isArray(payload.data) ? payload.data : [];
         try {
-          renderCalendar(json.calendar);
-        } catch (err) {
-          console.warn("Calendar render warning:", err);
+          renderCalendar(payload.calendar);
+        } catch (calErr) {
+          console.warn("Calendar render warning:", calErr);
         }
         populateDepartments(allItems);
         populateMonths(allItems);
         filterCards();
       } else {
-        loadingEl.textContent = (json && json.message) || "Không thể tải dữ liệu.";
+        loadingEl.textContent = (payload && payload.message) || "Không thể tải dữ liệu.";
         return;
       }
     } catch (err) {
@@ -282,6 +287,21 @@
     }
 
     loadingEl.style.display = "none";
+  }
+
+  function renderCalendar(cal) {
+    if (!cal) return;
+    const calBox = document.getElementById("calendar-display");
+    const solarEl = document.getElementById("solar-text");
+    const lunarEl = document.getElementById("lunar-text");
+
+    if (cal.todaySolar) {
+      solarEl.textContent = `\u{1F4C5} D\u01B0\u01A1ng l\u1ECBch: ${cal.todaySolar}`;
+    }
+    if (cal.todayLunar) {
+      lunarEl.textContent = `\u{1F319} \u00C2m l\u1ECBch: ${cal.todayLunar}`;
+      calBox.style.display = "flex";
+    }
   }
 
   function populateDepartments(items) {
@@ -361,40 +381,40 @@
         : `Đang hiển thị ${shown} / ${total} mục`;
   }
 
-  // function renderCards(items, total = allItems.length) {
-  //   const container = document.getElementById("cards-container");
-  //   container.innerHTML = "";
-  //   updateResultCount(items.length, total);
+  function renderCards(items, total = allItems.length) {
+    const container = document.getElementById("cards-container");
+    container.innerHTML = "";
+    updateResultCount(items.length, total);
 
-  //   if (items.length === 0) {
-  //     container.innerHTML = "<p>Không tìm thấy nội dung đăng ký phù hợp.</p>";
-  //     return;
-  //   }
+    if (items.length === 0) {
+      container.innerHTML = "<p>Không tìm thấy nội dung đăng ký phù hợp.</p>";
+      return;
+    }
 
-  //   items.forEach(item => {
-  //     const card = document.createElement("div");
-  //     card.className = "card";
+    items.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "card";
 
-  //     let actionsHtml = "";
-  //     if (item.formUrl) {
-  //       actionsHtml += `<a href="${item.formUrl}" target="_blank" class="btn-link btn-form">📝 Đăng ký</a>`;
-  //     }
-  //     if (item.resultUrl && item.resultUrl !== item.formUrl) {
-  //       actionsHtml += `<a href="${item.resultUrl}" target="_blank" class="btn-link btn-result">📊 Xem kết quả</a>`;
-  //     }
+      let actionsHtml = "";
+      if (item.formUrl) {
+        actionsHtml += `<a href="${item.formUrl}" target="_blank" class="btn-link btn-form">\u{1F4DD} \u0110\u0103ng k\u00FD</a>`;
+      }
+      if (item.resultUrl && item.resultUrl !== item.formUrl) {
+        actionsHtml += `<a href="${item.resultUrl}" target="_blank" class="btn-link btn-result">\u{1F4CA} Xem k\u1EBFt qu\u1EA3</a>`;
+      }
 
-  //     const monthText = String(item.month ?? "").trim();
-  //     card.innerHTML = `
-  //       <div>
-  //         <span class="badge">${item.department || "Khác"}</span>
-  //         ${monthText && monthText !== "Khác" ? `<span class="badge" style="background:#e8f5e9;color:#2e7d32;margin-left:6px;">${monthText}</span>` : ""}
-  //         <div class="card-title">${item.title}</div>
-  //       </div>
-  //       <div class="card-actions">${actionsHtml}</div>
-  //     `;
-  //     container.appendChild(card);
-  //   });
-  // }
+      const monthText = String(item.month ?? "").trim();
+      card.innerHTML = `
+        <div>
+          <span class="badge">${item.department || "Khác"}</span>
+          ${monthText && monthText !== "Khác" ? `<span class="badge" style="background:#e8f5e9;color:#2e7d32;margin-left:6px;">${monthText}</span>` : ""}
+          <div class="card-title">${item.title}</div>
+        </div>
+        <div class="card-actions">${actionsHtml}</div>
+      `;
+      container.appendChild(card);
+    });
+  }
 
   function resetFilters() {
     const searchEl = document.getElementById("search-input");
