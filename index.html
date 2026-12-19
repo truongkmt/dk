@@ -134,7 +134,7 @@
 
 <header>
   <div class="header-left">
-    <h1>🪷 Cổng Đăng Ký & Tra Cứu Nội Bộ</h1>
+    <h1>&#x1FAB7; Cổng Đăng Ký &amp; Tra Cứu Nội Bộ</h1>
     <div class="calendar-badge" id="calendar-display" style="display: none;">
       <span id="solar-text"></span>
       <span>•</span>
@@ -165,15 +165,19 @@
 <!-- MÀN HÌNH CHÍNH -->
 <div id="main-section">
   <div class="toolbar">
-    <input type="text" id="search-input" placeholder="🔍 Tìm tên nội dung đăng ký (ví dụ: cầu siêu, tu học, cúng dường...)" oninput="filterCards()">
-    <select id="dept-filter" onchange="filterCards()">
-      <option value="ALL">Tất cả Bộ phận hỗ trợ</option>
-    </select>
-    <select id="month-filter" onchange="filterCards()">
-      <option value="ALL">Tất cả các Tháng</option>
-    </select>
-    <button type="button" class="btn-reset" onclick="resetFilters()">✕ Xóa bộ lọc</button>
-  </div>
+  <input type="text"
+    id="search-input"
+    placeholder="&#x1F50D; Tìm tên nội dung đăng ký (ví dụ: cầu siêu, tu học, cúng dường...)"
+    oninput="filterCards()">
+  <select id="dept-filter" onchange="filterCards()">
+    <option value="ALL">Tất cả Bộ phận hỗ trợ</option>
+  </select>
+  <select id="month-filter" onchange="filterCards()">
+    <option value="ALL">Tất cả các Tháng</option>
+  </select>
+  <button type="button" class="btn-reset" onclick="resetFilters()">✕ Xóa bộ lọc</button>
+</div>
+
 
   <div id="loading" class="loader">Đang tải danh sách biểu mẫu...</div>
   <div id="result-count" class="result-count"></div>
@@ -186,100 +190,18 @@
 
   let allItems = [];
 
-  window.onload = () => {
-    // Hiển thị sẵn ngày dương lịch hiện tại trên thanh tiêu đề
+     window.onload = () => {
     const now = new Date();
     const d = String(now.getDate()).padStart(2, '0');
     const m = String(now.getMonth() + 1).padStart(2, '0');
     const y = now.getFullYear();
-    document.getElementById("solar-text").textContent = `📅 Dương lịch: ${d}/${m}/${y}`;
+    document.getElementById("solar-text").textContent = `\u{1F4C5} Dương lịch: ${d}/${m}/${y}`;
 
     const savedUser = localStorage.getItem("mhln_user");
     if (savedUser) {
       showMainApp(JSON.parse(savedUser));
     }
   };
-
-  async function handleLogin() {
-    const username = document.getElementById("username").value.trim();
-    const password = document.getElementById("password").value.trim();
-    const errorEl = document.getElementById("login-error");
-    const btn = document.getElementById("btn-login");
-
-    if (!username || !password) {
-      errorEl.textContent = "Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.";
-      return;
-    }
-
-    btn.disabled = true;
-    btn.textContent = "Đang kiểm tra...";
-    errorEl.textContent = "";
-
-    try {
-      const res = await fetch(API_URL, {
-        method: "POST",
-        body: JSON.stringify({ action: "login", username, password })
-      });
-      const data = await res.json();
-
-      if (data.status === "success") {
-        localStorage.setItem("mhln_user", JSON.stringify(data.user));
-        showMainApp(data.user);
-      } else {
-        errorEl.textContent = data.message;
-      }
-    } catch (err) {
-      errorEl.textContent = "Lỗi kết nối máy chủ. Vui lòng thử lại!";
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "Đăng Nhập";
-    }
-  }
-
-  function showMainApp(user) {
-    document.getElementById("login-section").style.display = "none";
-    document.getElementById("main-section").style.display = "block";
-    document.getElementById("user-header").style.display = "flex";
-    document.getElementById("welcome-text").textContent = `Xin chào, ${user.fullname}`;
-    fetchLinks();
-  }
-
-  function logout() {
-    localStorage.removeItem("mhln_user");
-    location.reload();
-  }
-
-  async function fetchLinks() {
-    const loadingEl = document.getElementById("loading");
-    loadingEl.style.display = "block";
-  
-    try {
-      const res = await fetch(`${API_URL}?action=getLinks`);
-      const payload = await res.json();
-  
-      if (payload && payload.status === "success") {
-        allItems = Array.isArray(payload.data) ? payload.data : [];
-        try {
-          renderCalendar(payload.calendar);
-        } catch (calErr) {
-          console.warn("Calendar render warning:", calErr);
-        }
-        populateDepartments(allItems);
-        populateMonths(allItems);
-        filterCards();
-      } else {
-        loadingEl.textContent = (payload && payload.message) || "Không thể tải dữ liệu.";
-        return;
-      }
-    } catch (err) {
-      console.error("fetchLinks error:", err);
-      loadingEl.textContent = "Không thể tải dữ liệu. Vui lòng tải lại trang.";
-      return;
-    }
-  
-    loadingEl.style.display = "none";
-  }
-
 
   function renderCalendar(cal) {
     if (!cal) return;
@@ -288,34 +210,58 @@
     const lunarEl = document.getElementById("lunar-text");
 
     if (cal.todaySolar) {
-      solarEl.textContent = `📅 Dương lịch: ${cal.todaySolar}`;
+      solarEl.textContent = `\u{1F4C5} Dương lịch: ${cal.todaySolar}`;
     }
     if (cal.todayLunar) {
-      lunarEl.textContent = `🌙 Âm lịch: ${cal.todayLunar}`;
+      lunarEl.textContent = `\u{1F319} Âm lịch: ${cal.todayLunar}`;
       calBox.style.display = "flex";
     }
   }
 
-  function populateDepartments(items) {
-  const select = document.getElementById("dept-filter");
-  const depts = [...new Set(items.map(item => item.department))].sort();
-  depts.forEach(d => {
-    const opt = document.createElement("option");
-    opt.value = d;
-    opt.textContent = d;
-    select.appendChild(opt);
-  });
-}
+  function renderCards(items, total = allItems.length) {
+    const container = document.getElementById("cards-container");
+    container.innerHTML = "";
+    updateResultCount(items.length, total);
+
+    if (items.length === 0) {
+      container.innerHTML = "<p>Không tìm thấy nội dung đăng ký phù hợp.</p>";
+      return;
+    }
+
+    items.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "card";
+
+      let actionsHtml = "";
+      if (item.formUrl) {
+        actionsHtml += `<a href="${item.formUrl}" target="_blank" class="btn-link btn-form">\u{1F4DD} Đăng ký</a>`;
+      }
+      if (item.resultUrl && item.resultUrl !== item.formUrl) {
+        actionsHtml += `<a href="${item.resultUrl}" target="_blank" class="btn-link btn-result">\u{1F4CA} Xem kết quả</a>`;
+      }
+
+      const monthText = String(item.month ?? "").trim();
+      card.innerHTML = `
+        <div>
+          <span class="badge">${item.department || "Khác"}</span>
+          ${monthText && monthText !== "Khác" ? `<span class="badge" style="background:#e8f5e9;color:#2e7d32;margin-left:6px;">${monthText}</span>` : ""}
+          <div class="card-title">${item.title}</div>
+        </div>
+        <div class="card-actions">${actionsHtml}</div>
+      `;
+      container.appendChild(card);
+    });
+  }
 
   async function fetchLinks() {
     const loadingEl = document.getElementById("loading");
     loadingEl.style.display = "block";
-  
+
     try {
       const res = await fetch(`${API_URL}?action=getLinks`);
       const json = await res.json();
-  
-      if (json.status === "success") {
+
+      if (json && json.status === "success") {
         allItems = Array.isArray(json.data) ? json.data : [];
         try {
           renderCalendar(json.calendar);
@@ -326,7 +272,7 @@
         populateMonths(allItems);
         filterCards();
       } else {
-        loadingEl.textContent = json.message || "Không thể tải dữ liệu.";
+        loadingEl.textContent = (json && json.message) || "Không thể tải dữ liệu.";
         return;
       }
     } catch (err) {
@@ -334,95 +280,28 @@
       loadingEl.textContent = "Không thể tải dữ liệu. Vui lòng tải lại trang.";
       return;
     }
-  
+
     loadingEl.style.display = "none";
   }
 
-  function filterCards() {
-  const keyword = document.getElementById("search-input").value.toLowerCase();
-  const selectedDept = document.getElementById("dept-filter").value;
-  const selectedMonth = document.getElementById("month-filter").value;
-
-  const filtered = allItems.filter(item => {
-    const matchText =
-      String(item.title || "").toLowerCase().includes(keyword) ||
-      String(item.department || "").toLowerCase().includes(keyword);
-    const matchDept = selectedDept === "ALL" || item.department === selectedDept;
-    const matchMonth = selectedMonth === "ALL" || (item.month || "Khác") === selectedMonth;
-    return matchText && matchDept && matchMonth;
-  });
-
-  filterCards();//renderCards(filtered, allItems.length);
-}
-
-function updateResultCount(shown, total) {
-  const countEl = document.getElementById("result-count");
-  if (!countEl) return;
-
-  if (total === 0) {
-    countEl.textContent = "Chưa có mục đăng ký nào.";
-    return;
-  }
-
-  countEl.textContent =
-    shown === total
-      ? `Đang hiển thị tất cả ${total} mục`
-      : `Đang hiển thị ${shown} / ${total} mục`;
-}
-
-function renderCards(items, total = allItems.length) {
-    const container = document.getElementById("cards-container");
-    container.innerHTML = "";
-    updateResultCount(items.length, total);
-  
-    if (items.length === 0) {
-      container.innerHTML = "<p>Không tìm thấy nội dung đăng ký phù hợp.</p>";
-      return;
-    }
-  
-    items.forEach(item => {
-      const card = document.createElement("div");
-      card.className = "card";
-  
-      let actionsHtml = "";
-      if (item.formUrl) {
-        actionsHtml += `<a href="${item.formUrl}" target="_blank" class="btn-link btn-form">📝 Đăng ký</a>`;
-      }
-      if (item.resultUrl && item.resultUrl !== item.formUrl) {
-        actionsHtml += `<a href="${item.resultUrl}" target="_blank" class="btn-link btn-result">📊 Xem kết quả</a>`;
-      }
-  
-      card.innerHTML = `
-        <div>
-          <span class="badge">${item.department}</span>
-          ${item.month && item.month !== "Khác" ? `<span class="badge" style="background:#e8f5e9;color:#2e7d32;margin-left:6px;">${item.month}</span>` : ""}
-          <div class="card-title">${item.title}</div>
-        </div>
-        <div class="card-actions">${actionsHtml}</div>
-      `;
-      container.appendChild(card);
+  function populateDepartments(items) {
+    const select = document.getElementById("dept-filter");
+    select.innerHTML = '<option value="ALL">Tất cả Bộ phận hỗ trợ</option>';
+    const depts = [...new Set(items.map(item => item.department || "Khác"))].sort();
+    depts.forEach(d => {
+      const opt = document.createElement("option");
+      opt.value = d;
+      opt.textContent = d;
+      select.appendChild(opt);
     });
-  }
-
-  function resetFilters() {
-    const searchEl = document.getElementById("search-input");
-    const deptEl = document.getElementById("dept-filter");
-    const monthEl = document.getElementById("month-filter");
-  
-    if (searchEl) searchEl.value = "";
-    if (deptEl) deptEl.value = "ALL";
-    if (monthEl) monthEl.value = "ALL";
-  
-    filterCards();
   }
 
   function populateMonths(items) {
     const select = document.getElementById("month-filter");
     select.innerHTML = '<option value="ALL">Tất cả các Tháng</option>';
-  
-    const months = [...new Set(items.map(item => item.month || "Khác"))];
-  
-    // Sắp xếp theo thứ tự số tháng, đưa "Khác" xuống cuối
+
+    const months = [...new Set(items.map(item => String(item.month ?? "").trim() || "Khác"))];
+
     months.sort((a, b) => {
       if (a === "Khác") return 1;
       if (b === "Khác") return -1;
@@ -431,65 +310,104 @@ function renderCards(items, total = allItems.length) {
       if (!isNaN(numA) && !isNaN(numB) && numA !== numB) return numA - numB;
       return a.localeCompare(b, "vi");
     });
-  
+
     months.forEach(m => {
       const opt = document.createElement("option");
       opt.value = m;
       opt.textContent = m;
       select.appendChild(opt);
     });
-  
-    // Tự động chọn tháng hiện tại
+
     const now = new Date();
-    const currentMonth = now.getMonth() + 1; // 1 - 12
+    const currentMonth = now.getMonth() + 1;
     const currentYear = now.getFullYear();
-  
-    // Ưu tiên khớp cả tháng & năm (VD: "Tháng 12/2026" hoặc "12/2026"),
-    // nếu không có thì khớp theo số tháng (VD: "Tháng 12" hoặc "12")
+
     const matched =
       months.find(m => new RegExp(`\\b0?${currentMonth}\\s*\\/\\s*${currentYear}\\b`).test(m)) ||
       months.find(m => new RegExp(`^(?:tháng\\s*)?0?${currentMonth}$`, "i").test(m.trim()));
-  
-    if (matched) {
-      select.value = matched;
-    } else {
-      select.value = "ALL"; // Nếu tháng hiện tại chưa có dữ liệu thì hiển thị tất cả
-    }
+
+    select.value = matched || "ALL";
   }
 
-  function renderCards(items) {
-    const container = document.getElementById("cards-container");
-    container.innerHTML = "";
+  function filterCards() {
+    const keyword = (document.getElementById("search-input")?.value || "").toLowerCase();
+    const selectedDept = document.getElementById("dept-filter")?.value || "ALL";
+    const selectedMonth = document.getElementById("month-filter")?.value || "ALL";
 
-    if (items.length === 0) {
-      container.innerHTML = "<p>Không tìm thấy nội dung đăng ký phù hợp.</p>";
+    const filtered = allItems.filter(item => {
+      const matchText =
+        String(item.title || "").toLowerCase().includes(keyword) ||
+        String(item.department || "").toLowerCase().includes(keyword);
+      const matchDept = selectedDept === "ALL" || (item.department || "Khác") === selectedDept;
+      const matchMonth = selectedMonth === "ALL" || (String(item.month ?? "").trim() || "Khác") === selectedMonth;
+      return matchText && matchDept && matchMonth;
+    });
+
+    renderCards(filtered, allItems.length);
+  }
+
+  function updateResultCount(shown, total) {
+    const countEl = document.getElementById("result-count");
+    if (!countEl) return;
+
+    if (total === 0) {
+      countEl.textContent = "Chưa có mục đăng ký nào.";
       return;
     }
 
-    items.forEach(item => {
-      const card = document.createElement("div");
-      card.className = "card";
+    countEl.textContent =
+      shown === total
+        ? `Đang hiển thị tất cả ${total} mục`
+        : `Đang hiển thị ${shown} / ${total} mục`;
+  }
 
-      let actionsHtml = "";
-      if (item.formUrl) {
-        actionsHtml += `<a href="${item.formUrl}" target="_blank" class="btn-link btn-form">📝 Đăng ký</a>`;
-      }
-      if (item.resultUrl && item.resultUrl !== item.formUrl) {
-        actionsHtml += `<a href="${item.resultUrl}" target="_blank" class="btn-link btn-result">📊 Xem kết quả</a>`;
-      }
+  // function renderCards(items, total = allItems.length) {
+  //   const container = document.getElementById("cards-container");
+  //   container.innerHTML = "";
+  //   updateResultCount(items.length, total);
 
-      card.innerHTML = `
-        <div>
-          <span class="badge">${item.department}</span>
-          ${item.month && item.month !== "Khác" ? `<span class="badge" style="background:#e8f5e9;color:#2e7d32;margin-left:6px;">${item.month}</span>` : ""}
-          <div class="card-title">${item.title}</div>
-        </div>
-        <div class="card-actions">${actionsHtml}</div>
-      `;
+  //   if (items.length === 0) {
+  //     container.innerHTML = "<p>Không tìm thấy nội dung đăng ký phù hợp.</p>";
+  //     return;
+  //   }
 
-      container.appendChild(card);
-    });
+  //   items.forEach(item => {
+  //     const card = document.createElement("div");
+  //     card.className = "card";
+
+  //     let actionsHtml = "";
+  //     if (item.formUrl) {
+  //       actionsHtml += `<a href="${item.formUrl}" target="_blank" class="btn-link btn-form">📝 Đăng ký</a>`;
+  //     }
+  //     if (item.resultUrl && item.resultUrl !== item.formUrl) {
+  //       actionsHtml += `<a href="${item.resultUrl}" target="_blank" class="btn-link btn-result">📊 Xem kết quả</a>`;
+  //     }
+
+  //     const monthText = String(item.month ?? "").trim();
+  //     card.innerHTML = `
+  //       <div>
+  //         <span class="badge">${item.department || "Khác"}</span>
+  //         ${monthText && monthText !== "Khác" ? `<span class="badge" style="background:#e8f5e9;color:#2e7d32;margin-left:6px;">${monthText}</span>` : ""}
+  //         <div class="card-title">${item.title}</div>
+  //       </div>
+  //       <div class="card-actions">${actionsHtml}</div>
+  //     `;
+  //     container.appendChild(card);
+  //   });
+  // }
+
+  function resetFilters() {
+    const searchEl = document.getElementById("search-input");
+    const deptEl = document.getElementById("dept-filter");
+    const monthEl = document.getElementById("month-filter");
+
+    if (searchEl) searchEl.value = "";
+    if (deptEl) deptEl.value = "ALL";
+    if (monthEl) monthEl.value = "ALL";
+
+    filterCards();
   }
 </script>
 </body>
 </html>
+
