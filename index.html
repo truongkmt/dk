@@ -226,22 +226,27 @@
   async function fetchLinks() {
     const loadingEl = document.getElementById("loading");
     loadingEl.style.display = "block";
-
+  
     try {
       const res = await fetch(`${API_URL}?action=getLinks`);
       const json = await res.json();
-
+  
       if (json.status === "success") {
-        allItems = json.data;
-        renderCalendar(json.calendar);
+        allItems = Array.isArray(json.data) ? json.data : [];
+        try { renderCalendar(json.calendar); } catch (e) { console.warn(e); }
         populateDepartments(allItems);
         populateMonths(allItems);
-        filterCards(); //renderCards(allItems);
+        filterCards();
+      } else {
+        loadingEl.textContent = json.message || "Không thể tải dữ liệu.";
+        return;
       }
     } catch (err) {
+      console.error(err);
       loadingEl.textContent = "Không thể tải dữ liệu. Vui lòng tải lại trang.";
       return;
     }
+  
     loadingEl.style.display = "none";
   }
 
